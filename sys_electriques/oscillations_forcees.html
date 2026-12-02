@@ -578,7 +578,7 @@
               <div class="nval" id="scopeNVal">150 Hz</div>
             </div>
             <div class="mini-slider">
-              <input type="range" id="fSliderMini" min="20" max="600" step="1" value="150" aria-label="Fréquence N">
+              <input type="range" id="fSliderMini" min="20" max="1000" step="1" value="150" aria-label="Fréquence N">
             </div>
             <div class="mini-steps">
               <button type="button" id="fMiniDown" aria-label="Diminuer N">−</button>
@@ -796,7 +796,7 @@
       
       <div class="ctrl">
         <div class="ctrl-row"><span class="name">Fréquence N</span><span class="val in-tone" id="fVal">150 Hz</span></div>
-        <input type="range" id="fSlider" min="20" max="600" step="1" value="150">
+        <input type="range" id="fSlider" min="20" max="1000" step="1" value="150">
       </div>
       <div class="ctrl">
         <div class="ctrl-row"><span class="name">Amplitude U<sub>m</sub></span><span class="val in-tone" id="uVal">5.0 V</span></div>
@@ -1235,7 +1235,7 @@
     bCtx.strokeStyle = "#ccd6dc"; bCtx.lineWidth = 1;
     bCtx.beginPath(); bCtx.moveTo(40, 10); bCtx.lineTo(40, h - 25); bCtx.lineTo(w - 10, h - 25); bCtx.stroke();
 
-    const maxN = 600;
+    const maxN = 1000;
     // Échelles verticales : celles du circuit actuel, élargies si besoin pour afficher les courbes enregistrées
     let maxI = Um / Rtotal / Math.SQRT2;
     let maxUcm = ucmScale(Um, L, C, Rtotal);
@@ -1746,9 +1746,9 @@
     const I = sc.Um / Math.sqrt(Rt * Rt + X * X) / Math.SQRT2;   // valeur efficace
     return { I, U: I / (sc.C * om), Z: Math.sqrt(Rt * Rt + X * X) };
   }
-  // Échelle verticale de Z(N) : au moins 2·R (pour voir le minimum Z = R), au moins Z à 600 Hz
+  // Échelle verticale de Z(N) : au moins 2·R (pour voir le minimum Z = R), au moins Z à 1000 Hz
   function zScale(L_, C_, Rt){
-    const om = 2 * Math.PI * 600, X = L_ * om - 1 / (C_ * om);
+    const om = 2 * Math.PI * 1000, X = L_ * om - 1 / (C_ * om);
     return Math.max(2 * Rt, 1.1 * Math.sqrt(Rt * Rt + X * X));
   }
   const bodeRedraw = () => { if (!isRunning) drawBode(1 / (2 * Math.PI * Math.sqrt(L * C)), R0 + r); };
