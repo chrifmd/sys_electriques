@@ -180,6 +180,9 @@
   .toolbar-check.bode1 input { accent-color: var(--accent); }
   .toolbar-check.bode2 { color: var(--ur-color); }
   .toolbar-check.bode2 input { accent-color: var(--ur-color); }
+  .toolbar-check.bodeZ { color: #d9480f; }
+  .toolbar-check.bodeZ input { accent-color: #d9480f; }
+  .color-dot.zc { background-color: #d9480f; }
 
   .oscillo-toolbar select {
     background-color: #ffffff; color: #1b252b; border: 1px solid #c3cfd7; border-radius: 4px;
@@ -623,19 +626,21 @@
       </div>
 
       <!-- COURBES DE RÉSONANCE -->
-      <button id="toggleBodeBtn" class="btn-theory-toggle" aria-expanded="false" aria-controls="bodePanel">AFFICHER LES GRAPHES I(N) ET U<sub>C</sub>(N) (VALEURS EFFICACES)</button>
+      <button id="toggleBodeBtn" class="btn-theory-toggle" aria-expanded="false" aria-controls="bodePanel">AFFICHER LES GRAPHES I(N), U<sub>C</sub>(N) ET Z(N)</button>
       <div class="oscillo-panel panel-collapsed" id="bodePanel">
         <div class="oscillo-header">
-          <span class="oscillo-title">RÉPONSE EN FRÉQUENCE — RÉSONANCES D'INTENSITÉ ET DE CHARGE (VALEURS EFFICACES)</span>
+          <span class="oscillo-title">RÉPONSE EN FRÉQUENCE — I(N), U<sub>C</sub>(N) (VALEURS EFFICACES) ET IMPÉDANCE Z(N)</span>
           <div class="oscillo-legend">
             <span class="legend-item"><span class="color-dot cyan"></span>I(N)</span>
             <span class="legend-item"><span class="color-dot purple"></span>U<sub>C</sub>(N)</span>
+            <span class="legend-item"><span class="color-dot zc"></span>Z(N)</span>
           </div>
         </div>
 
         <div class="oscillo-toolbar">
           <label class="toolbar-check bode1"><input type="checkbox" id="showBodeI" checked> I(N) [Intensité efficace]</label>
           <label class="toolbar-check bode2" style="margin-left: 15px;"><input type="checkbox" id="showBodeUc" checked> U<sub>C</sub>(N) [Tension efficace aux bornes de C]</label>
+          <label class="toolbar-check bodeZ" style="margin-left: 15px;"><input type="checkbox" id="showBodeZ"> Z(N) [Impédance du circuit]</label>
           <span class="bode-actions">
             <button id="saveCurveBtn" class="btn-reset" title="Enregistrer les courbes affichées pour les comparer ensuite avec d'autres (après avoir changé un paramètre) — touche S">💾 Enregistrer les courbes</button>
             <button id="printBtn" class="btn-reset" title="Imprimer les graphes de résonance (touche I)">🖨 Imprimer</button>
@@ -809,7 +814,7 @@
       </div>
       <div class="ctrl">
         <div class="ctrl-row"><span class="name">Résistance R<sub>0</sub></span><span class="val" id="r0Val">40 Ω</span></div>
-        <input type="range" id="r0Slider" min="5" max="200" step="1" value="40">
+        <input type="range" id="r0Slider" min="5" max="1000" step="1" value="40">
       </div>
       <div class="ctrl">
         <div class="ctrl-row"><span class="name">Résistance bobine r</span><span class="val" id="rVal">10 Ω</span></div>
@@ -1225,6 +1230,7 @@
 
     const showBodeI = document.getElementById('showBodeI').checked;
     const showBodeUc = document.getElementById('showBodeUc').checked;
+    const showBodeZ = document.getElementById('showBodeZ').checked;
 
     bCtx.strokeStyle = "#ccd6dc"; bCtx.lineWidth = 1;
     bCtx.beginPath(); bCtx.moveTo(40, 10); bCtx.lineTo(40, h - 25); bCtx.lineTo(w - 10, h - 25); bCtx.stroke();
@@ -1233,11 +1239,13 @@
     // Échelles verticales : celles du circuit actuel, élargies si besoin pour afficher les courbes enregistrées
     let maxI = Um / Rtotal / Math.SQRT2;
     let maxUcm = ucmScale(Um, L, C, Rtotal);
+    let maxZ = zScale(L, C, Rtotal);
     const visSaved = savedCurves.filter(sc => sc.visible);
     visSaved.forEach(sc => {
       const Rt = sc.R0 + sc.r;
       if (sc.showI)  maxI = Math.max(maxI, sc.Um / Rt / Math.SQRT2);
       if (sc.showUc) maxUcm = Math.max(maxUcm, ucmScale(sc.Um, sc.L, sc.C, Rt));
+      if (sc.showZ)  maxZ = Math.max(maxZ, zScale(sc.L, sc.C, Rt));
     });
 
     // Courbe 1 : I(N), valeur efficace
@@ -1275,6 +1283,43 @@
       bCtx.stroke();
     }
 
+    // Courbe 3 : Z(N) = √(R² + (Lω − 1/Cω)²) — tronquée en haut du cadre (Z → ∞ quand N → 0)
+    bCtx.save();
+    bCtx.beginPath(); bCtx.rect(40, 10, w - 50, h - 35); bCtx.clip();
+    if (showBodeZ) {
+      bCtx.strokeStyle = "#d9480f"; bCtx.lineWidth = 2; bCtx.beginPath();
+      let started = false;
+      for (let px = 41; px < w - 10; px++) {
+        const freq = ((px - 40) / (w - 50)) * maxN;
+        const om = 2 * Math.PI * freq;
+        const X = L * om - 1 / (C * om);
+        const Zv = Math.sqrt(Rtotal * Rtotal + X * X);
+        const py = (h - 25) - (Zv / maxZ) * (h - 40);
+        if (!started) { bCtx.moveTo(px, py); started = true; } else bCtx.lineTo(px, py);
+      }
+      bCtx.stroke();
+      // repère du minimum Z = R à N = N0
+      if (N0 > 0 && N0 < maxN) {
+        const x0 = 40 + (N0 / maxN) * (w - 50), y0 = (h - 25) - (Rtotal / maxZ) * (h - 40);
+        bCtx.fillStyle = "#d9480f"; bCtx.beginPath(); bCtx.arc(x0, y0, 3.5, 0, Math.PI * 2); bCtx.fill();
+        bCtx.font = "10px sans-serif"; bCtx.fillText("Z = R = " + Math.round(Rtotal) + " Ω", Math.min(x0 + 7, w - 90), y0 - 6);
+      }
+    }
+    // Z(N) des courbes enregistrées (tirets-points)
+    visSaved.forEach(sc => {
+      if (!sc.showZ) return;
+      const Rt = sc.R0 + sc.r;
+      bCtx.strokeStyle = sc.color; bCtx.lineWidth = 1.8; bCtx.setLineDash([10, 3, 2, 3]); bCtx.beginPath();
+      for (let px = 41; px < w - 10; px++) {
+        const freq = ((px - 40) / (w - 50)) * maxN;
+        const v = savedValueAt(sc, freq, Rt).Z;
+        const py = (h - 25) - (v / maxZ) * (h - 40);
+        if (px === 41) bCtx.moveTo(px, py); else bCtx.lineTo(px, py);
+      }
+      bCtx.stroke(); bCtx.setLineDash([]);
+    });
+    bCtx.restore();
+
     // Courbes enregistrées (pointillés) : I(N) en tirets, U_C(N) en pointillés fins
     visSaved.forEach(sc => {
       const Rt = sc.R0 + sc.r;
@@ -1291,8 +1336,12 @@
       });
       bCtx.setLineDash([]);
     });
-    if (visSaved.length) {
-      bCtx.fillStyle = "#5a6972"; bCtx.font = "10px sans-serif"; bCtx.fillText("Échelle : I max = " + (maxI * 1000).toFixed(0) + " mA · U_C max = " + maxUcm.toFixed(1) + " V", 48, 22);
+    if (visSaved.length || showBodeZ) {
+      const parts = [];
+      if (showBodeI || visSaved.length)  parts.push("I max = " + (maxI * 1000).toFixed(0) + " mA");
+      if (showBodeUc || visSaved.length) parts.push("U_C max = " + maxUcm.toFixed(1) + " V");
+      if (showBodeZ || visSaved.some(sc => sc.showZ)) parts.push("Z max = " + Math.round(maxZ) + " Ω");
+      bCtx.fillStyle = "#5a6972"; bCtx.font = "10px sans-serif"; bCtx.fillText("Échelle : " + parts.join(" · "), 48, 22);
     }
 
     bCtx.fillStyle = "#5a6972"; bCtx.font = "10px sans-serif";
@@ -1328,14 +1377,22 @@
         html += `<span style="color:var(--ur-color)"><strong>U<sub>C</sub> :</strong> ${UcmHover.toFixed(2)} V</span><br/>`;
       }
 
+      if (showBodeZ) {
+        const pyZ = (h - 25) - (Z / maxZ) * (h - 40);
+        if (pyZ > 10) { bCtx.fillStyle = "#d9480f"; bCtx.beginPath(); bCtx.arc(mx, pyZ, 4, 0, Math.PI * 2); bCtx.fill(); }
+      }
+
       visSaved.forEach(sc => {
         const v = savedValueAt(sc, freqHover, sc.R0 + sc.r);
         let parts = [];
         if (sc.showI)  parts.push("I = " + (v.I * 1000).toFixed(1) + " mA");
         if (sc.showUc) parts.push("U_C = " + v.U.toFixed(2) + " V");
+        if (sc.showZ)  parts.push("Z = " + Math.round(v.Z) + " Ω");
         if (parts.length) html += `<span style="color:${sc.color}">#${sc.id} : ${parts.join(" · ")}</span><br/>`;
       });
-      html += `<span style="color:var(--text-dim)">Z = ${Math.round(Z)} Ω</span>`;
+      html += showBodeZ
+        ? `<span style="color:#d9480f"><strong>Z :</strong> ${Math.round(Z)} Ω</span>`
+        : `<span style="color:var(--text-dim)">Z = ${Math.round(Z)} Ω</span>`;
       showTooltip(html);
     }
   }
@@ -1439,7 +1496,8 @@
                      document.getElementById('vBSensSelect'), document.getElementById('vBRSensSelect'), document.getElementById('vBCSensSelect'), document.getElementById('vRCSensSelect'),
                      document.getElementById('showChan1Check'),
                      document.getElementById('showBodeI'),
-                     document.getElementById('showBodeUc')];
+                     document.getElementById('showBodeUc'),
+                     document.getElementById('showBodeZ')];
 
   allInputs.forEach(elem => {
     elem.addEventListener('input', updateParams);
@@ -1494,8 +1552,8 @@
     const collapsed = panel.classList.toggle('panel-collapsed');
     this.setAttribute('aria-expanded', String(!collapsed));
     this.innerHTML = collapsed
-      ? 'AFFICHER LES GRAPHES I(N) ET U<sub>C</sub>(N) (VALEURS EFFICACES)'
-      : 'MASQUER LES GRAPHES I(N) ET U<sub>C</sub>(N) (VALEURS EFFICACES)';
+      ? 'AFFICHER LES GRAPHES I(N), U<sub>C</sub>(N) ET Z(N)'
+      : 'MASQUER LES GRAPHES I(N), U<sub>C</sub>(N) ET Z(N)';
     if (!collapsed && !isRunning) drawBode(1 / (2 * Math.PI * Math.sqrt(L * C)), R0 + r);
   });
 
@@ -1686,7 +1744,12 @@
     const om = 2 * Math.PI * freq;
     const X = sc.L * om - 1 / (sc.C * om);
     const I = sc.Um / Math.sqrt(Rt * Rt + X * X) / Math.SQRT2;   // valeur efficace
-    return { I, U: I / (sc.C * om) };
+    return { I, U: I / (sc.C * om), Z: Math.sqrt(Rt * Rt + X * X) };
+  }
+  // Échelle verticale de Z(N) : au moins 2·R (pour voir le minimum Z = R), au moins Z à 600 Hz
+  function zScale(L_, C_, Rt){
+    const om = 2 * Math.PI * 600, X = L_ * om - 1 / (C_ * om);
+    return Math.max(2 * Rt, 1.1 * Math.sqrt(Rt * Rt + X * X));
   }
   const bodeRedraw = () => { if (!isRunning) drawBode(1 / (2 * Math.PI * Math.sqrt(L * C)), R0 + r); };
   function engHz(v){ return v.toFixed(1) + " Hz"; }
@@ -1762,6 +1825,7 @@
       Um, L, C, R0, r,
       showI: document.getElementById('showBodeI').checked,
       showUc: document.getElementById('showBodeUc').checked,
+      showZ: document.getElementById('showBodeZ').checked,
       visible: true,
       label: "#" + savedCounter + " · Um=" + Um.toFixed(1) + " V · L=" + L.toFixed(2) + " H · C=" + (C * 1e6).toFixed(1) + " µF · R=" + Rt +
              " Ω · N0=" + engHz(N0) + " · Q=" + Q.toFixed(2)
@@ -1782,12 +1846,12 @@
     const esc = t => String(t).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
     const Rt = R0 + r, N0 = 1 / (2 * Math.PI * Math.sqrt(L * C)), Q = (1 / Rt) * Math.sqrt(L / C);
     const kk = circ(N);
-    let html = "<h1>Oscillations forcées — résonances d'intensité I(N) et de charge U<sub>C</sub>(N) (valeurs efficaces)</h1>" +
+    let html = "<h1>Oscillations forcées — résonances d'intensité I(N), de charge U<sub>C</sub>(N) (valeurs efficaces) et impédance Z(N)</h1>" +
       '<div class="ps-meta">' + esc(new Date().toLocaleString("fr-FR")) +
       " · U<sub>m</sub> = " + Um.toFixed(1) + " V · L = " + L.toFixed(2) + " H · C = " + (C * 1e6).toFixed(1) + " µF · R<sub>0</sub> = " + R0 +
       " Ω · r = " + r + " Ω · R totale = " + Rt + " Ω<br>N₀ = " + engHz(N0) + " · Q = " + Q.toFixed(2) +
       " · N<sub>r</sub> = " + esc(nrRead.innerText) + " · fréquence du GBF N = " + N + " Hz · I(N) = " + (kk.Im / Math.SQRT2 * 1000).toFixed(1) + " mA" +
-      " · U<sub>C</sub>(N) = " + (kk.Im / (C * kk.w) / Math.SQRT2).toFixed(2) + " V (valeurs efficaces)</div>" +
+      " · U<sub>C</sub>(N) = " + (kk.Im / (C * kk.w) / Math.SQRT2).toFixed(2) + " V (valeurs efficaces) · Z(N) = " + Math.round(kk.Z) + " Ω</div>" +
       '<img alt="Graphes de résonance" src="' + bodeCanvas.toDataURL("image/png") + '">';
     const vis = savedCurves.filter(c => c.visible);
     if (vis.length) html += '<div class="ps-saved"><b>Courbes enregistrées (pointillés) :</b><br>' + vis.map(c => esc(c.label)).join("<br>") + "</div>";
