@@ -126,6 +126,17 @@
   .ctrl-row .name { font-size: 12.5px; color: var(--text); }
   .ctrl-row .val { font-family: var(--font-mono); font-size: 12.5px; color: var(--out-color); }
   .ctrl-row .val.in-tone { color: var(--in-color); }
+  .ctrl-row .field { display: inline-flex; align-items: center; gap: 4px; }
+  .val-input {
+    width: 78px; font-family: var(--font-mono); font-size: 12.5px; color: var(--out-color);
+    text-align: right; padding: 2px 3px 2px 6px; background: #ffffff;
+    border: 1px solid var(--line); border-radius: var(--radius); -moz-appearance: number-input;
+  }
+  .val-input.in-tone { color: var(--in-color); }
+  .val-input:hover { border-color: #a9b8c1; }
+  .val-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(10,130,176,.18); }
+  .val-input::-webkit-inner-spin-button, .val-input::-webkit-outer-spin-button { opacity: 1; cursor: pointer; }
+  .ctrl-row .unit { font-family: var(--font-mono); font-size: 12.5px; color: var(--text-dim); min-width: 20px; }
 
   input[type=range] {
     -webkit-appearance: none; width: 100%; height: 3px;
@@ -252,6 +263,25 @@
   .scope-side .btn-reset { width: 100%; }
   canvas { display: block; width: 100%; border: 1px solid var(--line); border-radius: var(--radius); background: #fcfdfe; cursor: crosshair; }
 
+  /* ===== Oscilloscope : boîtier, écran à tube/phosphore, affichage des réglages ===== */
+  .scope-bezel { padding: 10px 12px 12px; border-radius: 12px;
+    background: linear-gradient(180deg, #4b5259 0%, #30353a 38%, #25292d 100%);
+    box-shadow: 0 3px 8px rgba(20,30,40,.28), inset 0 1px 0 rgba(255,255,255,.22), inset 0 -2px 3px rgba(0,0,0,.35); }
+  .bezel-top { display: flex; justify-content: space-between; align-items: center; margin: 0 4px 8px; }
+  .bezel-brand { font-size: 10px; letter-spacing: 2px; color: #b9c3ca; text-transform: uppercase; }
+  .bezel-brand b { color: #e6edf1; font-weight: 600; }
+  .bezel-led { display: inline-flex; align-items: center; gap: 6px; font: 600 10px var(--font-mono); letter-spacing: 1px; color: #aab5bc; }
+  .bezel-led i { width: 8px; height: 8px; border-radius: 50%; background: #37e08c; box-shadow: 0 0 6px 2px rgba(55,224,140,.65); }
+  .bezel-led.stop i { background: #ff5a4d; box-shadow: 0 0 6px 2px rgba(255,90,77,.6); }
+  .screen-frame { width: min(calc(10cm + 14px), 100%); margin: 0 auto; padding: 7px; border-radius: 18px; background: #0b0d0f;
+    box-shadow: inset 0 3px 8px rgba(0,0,0,.95), 0 1px 0 rgba(255,255,255,.14), 0 0 0 2px #1a1d20; }
+  #scopeCanvas { width: 100%; aspect-ratio: 1 / 1; height: auto; margin: 0; border: 0; border-radius: 12px; background: #030706; }
+  .scope-osd { width: min(calc(10cm + 14px), 100%); margin: 9px auto 0; padding: 5px 9px; border-radius: 5px; background: #080b0c;
+    box-shadow: inset 0 1px 4px rgba(0,0,0,.9); display: flex; flex-wrap: wrap; gap: 3px 14px; font: 11px/1.35 var(--font-mono); color: #9fb0b8; }
+  .scope-osd .off { opacity: .4; }
+  .scope-osd .tb { margin-left: auto; color: #cfe3da; }
+  .scope-osd sub { font-size: 8px; }
+
   .montage-row { display: flex; gap: 12px; align-items: stretch; }
   .schematic-wrap { border: 1px solid var(--line); border-radius: var(--radius); background: #fcfdfe; padding: 10px; }
   .schematic-wrap svg { display: block; width: 100%; max-height: 300px; height: auto; margin: 0 auto; }
@@ -335,7 +365,6 @@
 
   /* ===== Optimisation mobile ===== */
   html { -webkit-text-size-adjust: 100%; }
-  #scopeCanvas { width: min(10cm, 100%); aspect-ratio: 1 / 1; height: auto; margin: 0 auto; }
   #scopeCanvas, #bodeCanvas { touch-action: pan-y; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
   #tooltip { max-width: 72vw; }
   .slider-line { display: block; }
@@ -402,7 +431,8 @@
     .step-btn { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 40px;
       font-size: 20px; line-height: 1; color: var(--text); background: #ffffff; border: 1px solid #c3cfd7; border-radius: 6px; cursor: pointer; }
     .step-btn:active { background: #e3eaef; border-color: var(--accent); }
-    .ctrl-row .name, .ctrl-row .val { font-size: 14px; }
+    .ctrl-row .name, .ctrl-row .val, .val-input, .ctrl-row .unit { font-size: 14px; }
+    .val-input { width: 84px; padding: 5px 4px 5px 8px; }
     .readout-grid .item .k { font-size: 11px; }
     .readout-grid .item .v { font-size: 13px; }
 
@@ -565,8 +595,13 @@
         </div>
 
         <div class="scope-row">
-          <div class="canvas-wrapper">
-            <canvas id="scopeCanvas" height="280"></canvas>
+          <div class="canvas-wrapper scope-bezel">
+            <div class="bezel-top">
+              <span class="bezel-brand">Oscilloscope <b>2 voies</b></span>
+              <span class="bezel-led" id="scopeLed"><i></i><span id="scopeLedTxt">RUN</span></span>
+            </div>
+            <div class="screen-frame"><canvas id="scopeCanvas" height="280"></canvas></div>
+            <div class="scope-osd" id="scopeOsd"></div>
           </div>
           <div class="scope-side">
             <div>
@@ -791,33 +826,33 @@
 
     <!-- PANNEAU DES CONTRÔLES -->
     <div class="controls">
-       <p class="kbd-note" style="color:#2b6cb0; font-size:14px; font-style:italic;"> (pour une faible variation de l'un des paramètres, cliquez sur le bouton correspondant et utilisez les fléches haut et bas du clavier)</p>
+       <p class="kbd-note" style="color:#2b6cb0; font-size:14px; font-style:italic;"> (pour une faible variation de l'un des paramètres, utilisez les petites flèches haut/bas du champ de saisie, ou cliquez sur le curseur correspondant et utilisez les flèches du clavier ; vous pouvez aussi taper directement une valeur)</p>
       <div class="section-title">GÉNÉRATEUR GBF</div>
       
       <div class="ctrl">
-        <div class="ctrl-row"><span class="name">Fréquence N</span><span class="val in-tone" id="fVal">150 Hz</span></div>
+        <div class="ctrl-row"><span class="name">Fréquence N</span><span class="field"><input type="number" class="val-input in-tone" id="fVal" min="20" max="1000" step="1" value="150" inputmode="decimal" aria-label="Fréquence N"><span class="unit">Hz</span></span></div>
         <input type="range" id="fSlider" min="20" max="1000" step="1" value="150">
       </div>
       <div class="ctrl">
-        <div class="ctrl-row"><span class="name">Amplitude U<sub>m</sub></span><span class="val in-tone" id="uVal">5.0 V</span></div>
+        <div class="ctrl-row"><span class="name">Amplitude U<sub>m</sub></span><span class="field"><input type="number" class="val-input in-tone" id="uVal" min="1" max="10" step="0.5" value="5.0" inputmode="decimal" aria-label="Amplitude Um"><span class="unit">V</span></span></div>
         <input type="range" id="uSlider" min="1" max="10" step="0.5" value="5">
       </div>
 
       <div class="section-title">COMPOSANTS RLC</div>
       <div class="ctrl">
-        <div class="ctrl-row"><span class="name">Inductance L</span><span class="val" id="lVal">0.10 H</span></div>
+        <div class="ctrl-row"><span class="name">Inductance L</span><span class="field"><input type="number" class="val-input" id="lVal" min="0.02" max="1.00" step="0.01" value="0.10" inputmode="decimal" aria-label="Inductance L"><span class="unit">H</span></span></div>
         <input type="range" id="lSlider" min="0.02" max="1.00" step="0.01" value="0.10">
       </div>
       <div class="ctrl">
-        <div class="ctrl-row"><span class="name">Capacité C</span><span class="val" id="cVal">1.0 µF</span></div>
+        <div class="ctrl-row"><span class="name">Capacité C</span><span class="field"><input type="number" class="val-input" id="cVal" min="0.1" max="5.0" step="0.1" value="1.0" inputmode="decimal" aria-label="Capacité C"><span class="unit">µF</span></span></div>
         <input type="range" id="cSlider" min="0.1" max="5.0" step="0.1" value="1.0">
       </div>
       <div class="ctrl">
-        <div class="ctrl-row"><span class="name">Résistance R<sub>0</sub></span><span class="val" id="r0Val">40 Ω</span></div>
+        <div class="ctrl-row"><span class="name">Résistance R<sub>0</sub></span><span class="field"><input type="number" class="val-input" id="r0Val" min="5" max="1000" step="1" value="40" inputmode="decimal" aria-label="Résistance R0"><span class="unit">Ω</span></span></div>
         <input type="range" id="r0Slider" min="5" max="1000" step="1" value="40">
       </div>
       <div class="ctrl">
-        <div class="ctrl-row"><span class="name">Résistance bobine r</span><span class="val" id="rVal">10 Ω</span></div>
+        <div class="ctrl-row"><span class="name">Résistance bobine r</span><span class="field"><input type="number" class="val-input" id="rVal" min="0" max="50" step="1" value="10" inputmode="decimal" aria-label="Résistance de la bobine r"><span class="unit">Ω</span></span></div>
         <input type="range" id="rSlider" min="0" max="50" step="1" value="10">
       </div>
 
@@ -825,7 +860,8 @@
       <div class="readout-grid">
         <div class="item"><div class="k">Impédance Z</div><div class="v" id="zRead">0 Ω</div></div>
         <div class="item"><div class="k">Intensité I<sub>max</sub></div><div class="v" id="imRead">0 mA</div></div>
-        <div class="item"><div class="k">Tension U<sub>Cm</sub></div><div class="v" id="ucmRead">0 V</div></div>
+        <div class="item"><div class="k">U<sub>Cm</sub> = I<sub>m</sub>/(C·ω)</div><div class="v" id="ucmRead">0 V</div></div>
+        <div class="item"><div class="k">U<sub>Lm</sub> = L·ω·I<sub>m</sub></div><div class="v" id="ulmRead">0 V</div></div>
         <div class="item"><div class="k">Fréq. rés. charge N<sub>r</sub></div><div class="v" id="nrRead">0 Hz</div></div>
         <div class="item"><div class="k">φ<sub>i</sub> - φ<sub>u</sub></div><div class="v" id="phiIRead">0 rad</div></div>
         <div class="item"><div class="k">φ<sub>uc</sub> - φ<sub>u</sub></div><div class="v" id="phiUcRead">0 rad</div></div>
@@ -869,6 +905,7 @@
   const fSliderMini = document.getElementById('fSliderMini');
   const scopeNVal = document.getElementById('scopeNVal'), scopeN0 = document.getElementById('scopeN0');
   const zRead = document.getElementById('zRead'), imRead = document.getElementById('imRead');
+  const ulmRead = document.getElementById('ulmRead');
   const ucmRead = document.getElementById('ucmRead'), nrRead = document.getElementById('nrRead');
   const phiIRead = document.getElementById('phiIRead'), phiUcRead = document.getElementById('phiUcRead');
   const qRead = document.getElementById('qRead');
@@ -896,6 +933,9 @@
   ];
   Y1_CHANNELS.forEach(c => { c.el = document.getElementById(c.chk); c.selEl = document.getElementById(c.sens); });
   const activeY1 = () => Y1_CHANNELS.find(c => c.el.checked) || null;
+  // Couleurs des traces sur l'écran sombre (versions lumineuses des couleurs des voies)
+  const SCR_COL = { uR0: '#2fe8a6', uC: '#cf94ff', uB: '#63a8ff', uBR: '#ff7070', uBC: '#f565e4', uRC: '#bdf03f' };
+  const SCR_U = '#ffc233';
   Y1_CHANNELS.forEach(c => c.el.addEventListener('change', () => {
     if (c.el.checked) Y1_CHANNELS.forEach(o => { if (o !== c) o.el.checked = false; });
     updateParams();
@@ -1037,14 +1077,17 @@
     return `${rad.toFixed(2)} rad (${frac.toFixed(2)}π)`;
   }
 
+  // Met à jour un champ de saisie, sauf s'il est en cours de frappe
+  const setF = (el, txt) => { if (document.activeElement !== el) el.value = txt; };
+
   function updateParams() {
-    N = parseFloat(fSlider.value); fVal.innerText = N + " Hz";
+    N = parseFloat(fSlider.value); setF(fVal, N.toFixed(0));
     fSliderMini.value = fSlider.value; scopeNVal.innerText = N + " Hz";
-    Um = parseFloat(uSlider.value); uVal.innerText = Um.toFixed(1) + " V";
-    L = parseFloat(lSlider.value); lVal.innerText = L.toFixed(2) + " H";
-    C = parseFloat(cSlider.value) * 1e-6; cVal.innerText = cSlider.value + " µF";
-    R0 = parseFloat(r0Slider.value); r0Val.innerText = R0 + " Ω";
-    r = parseFloat(rSlider.value); rVal.innerText = r + " Ω";
+    Um = parseFloat(uSlider.value); setF(uVal, Um.toFixed(1));
+    L = parseFloat(lSlider.value); setF(lVal, L.toFixed(2));
+    C = parseFloat(cSlider.value) * 1e-6; setF(cVal, parseFloat(cSlider.value).toFixed(1));
+    R0 = parseFloat(r0Slider.value); setF(r0Val, R0.toFixed(0));
+    r = parseFloat(rSlider.value); setF(rVal, r.toFixed(0));
 
     const Rtotal = R0 + r;
     const N0 = 1 / (2 * Math.PI * Math.sqrt(L * C));
@@ -1054,7 +1097,8 @@
     const X = L * w - 1 / (C * w);
     const Z = Math.sqrt(Rtotal * Rtotal + X * X);
     const Im = Um / Z;
-    const Ucm = Im / (C * w);
+    const Ucm = Im / (C * w);      // U_Cm = Im / (C·ω)
+    const Ulm = L * w * Im;        // U_Lm = L·ω·Im
 
     // Déphasages en radians
     const phiI = Math.atan2(-X, Rtotal);            // phi(i) - phi(u)
@@ -1072,6 +1116,7 @@
     zRead.innerText = Math.round(Z) + " Ω";
     imRead.innerText = (Im * 1000).toFixed(1) + " mA";
     ucmRead.innerText = Ucm.toFixed(2) + " V";
+    ulmRead.innerText = Ulm.toFixed(2) + " V";
     nrRead.innerText = NrText;
 
     // Affichage des déphasages en radians
@@ -1097,30 +1142,87 @@
     else { cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, w, h); }
   }
 
+  // Couches fixes de l'écran (fond + réticule, reflets du verre) : recalculées seulement si la taille change
+  let scopeLayerCache = null;
+  function scopeLayers(w, h) {
+    const key = w + 'x' + h;
+    if (scopeLayerCache && scopeLayerCache.key === key) return scopeLayerCache;
+    const mk = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+    const crisp = v => Math.round(v) + 0.5;
+
+    // Fond phosphore + réticule 10 × 10 divisions (points tous les 0,2 div, axes centraux gradués)
+    const bg = mk(), g = bg.getContext('2d');
+    const rg = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.hypot(w, h) / 2);
+    rg.addColorStop(0, '#0d1c19'); rg.addColorStop(0.65, '#07110f'); rg.addColorStop(1, '#020504');
+    g.fillStyle = rg; g.fillRect(0, 0, w, h);
+
+    g.fillStyle = 'rgba(160, 225, 200, 0.26)';
+    for (let i = 0; i <= 50; i++) for (let j = 0; j <= 50; j++) {
+      if (i % 5 === 0 || j % 5 === 0) continue;
+      g.fillRect(Math.round(i * w / 50), Math.round(j * h / 50), 1, 1);
+    }
+    g.lineWidth = 1; g.strokeStyle = 'rgba(160, 225, 200, 0.17)'; g.beginPath();
+    for (let i = 0; i <= 10; i++) {
+      if (i === 5) continue;
+      const x = Math.min(w - 0.5, crisp(i * w / 10)), y = Math.min(h - 0.5, crisp(i * h / 10));
+      g.moveTo(x, 0); g.lineTo(x, h); g.moveTo(0, y); g.lineTo(w, y);
+    }
+    g.stroke();
+    g.strokeStyle = 'rgba(190, 240, 220, 0.45)'; g.beginPath();           // axes centraux
+    g.moveTo(0, crisp(h / 2)); g.lineTo(w, crisp(h / 2)); g.moveTo(crisp(w / 2), 0); g.lineTo(crisp(w / 2), h);
+    g.stroke();
+    g.strokeStyle = 'rgba(200, 245, 228, 0.8)'; g.beginPath();            // graduations 0,2 div (2 mm)
+    for (let i = 0; i <= 50; i++) {
+      const len = (i % 5 === 0) ? 6 : 3.5;
+      const x = crisp(i * w / 50), y = crisp(i * h / 50);
+      g.moveTo(x, crisp(h / 2) - len); g.lineTo(x, crisp(h / 2) + len);
+      g.moveTo(crisp(w / 2) - len, y); g.lineTo(crisp(w / 2) + len, y);
+    }
+    g.stroke();
+
+    // Verre : assombrissement des bords + reflet diagonal
+    const gl = mk(), q = gl.getContext('2d');
+    const vg = q.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.32, w / 2, h / 2, Math.hypot(w, h) / 2);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.5)');
+    q.fillStyle = vg; q.fillRect(0, 0, w, h);
+    const sh = q.createLinearGradient(0, 0, w * 0.8, h * 0.8);
+    sh.addColorStop(0, 'rgba(255,255,255,0.10)'); sh.addColorStop(0.35, 'rgba(255,255,255,0.03)'); sh.addColorStop(0.6, 'rgba(255,255,255,0)');
+    q.fillStyle = sh; q.fillRect(0, 0, w, h);
+
+    scopeLayerCache = { key, bg, gl };
+    return scopeLayerCache;
+  }
+
+  // Trace lumineuse : halo additif + trait coloré + cœur chaud presque blanc
+  function drawBeam(path, color, lw) {
+    sCtx.save();
+    sCtx.lineJoin = 'round'; sCtx.lineCap = 'round';
+    sCtx.globalCompositeOperation = 'lighter'; sCtx.strokeStyle = color;
+    sCtx.globalAlpha = 0.10; sCtx.lineWidth = lw + 8; sCtx.stroke(path);
+    sCtx.globalAlpha = 0.22; sCtx.lineWidth = lw + 4; sCtx.stroke(path);
+    sCtx.globalAlpha = 1;    sCtx.lineWidth = lw;     sCtx.stroke(path);
+    sCtx.globalCompositeOperation = 'source-over';
+    sCtx.globalAlpha = 0.5; sCtx.strokeStyle = '#ffffff'; sCtx.lineWidth = Math.max(0.8, lw * 0.38); sCtx.stroke(path);
+    sCtx.restore();
+  }
+
+  // Affichage des réglages sous l'écran (sensibilités, base de temps) + voyant RUN/STOP
+  const scopeOsd = document.getElementById('scopeOsd'), scopeLed = document.getElementById('scopeLed'), scopeLedTxt = document.getElementById('scopeLedTxt');
+  let osdLast = '', ledLast = null;
+  const selText = el => el.options[el.selectedIndex].text;
+  function updateScopeOsd(show1, ch) {
+    const y1 = ch ? `<span style="color:${SCR_COL[ch.key]}">Y1 ${ch.lab} · ${selText(ch.selEl)}</span>` : `<span class="off">Y1 off</span>`;
+    const y2 = show1 ? `<span style="color:${SCR_U}">Y2 u(t) · ${selText(document.getElementById('v1SensSelect'))}</span>` : `<span class="off">Y2 off</span>`;
+    const html = y1 + y2 + `<span class="tb">Base de temps · ${selText(document.getElementById('hSensSelect'))}</span>`;
+    if (html !== osdLast) { scopeOsd.innerHTML = html; osdLast = html; }
+    if (ledLast !== isRunning) { ledLast = isRunning; scopeLed.classList.toggle('stop', !isRunning); scopeLedTxt.textContent = isRunning ? 'RUN' : 'STOP'; }
+  }
+
   function drawScope() {
     const w = scopeCanvas.clientWidth, h = scopeCanvas.clientHeight;
     syncCanvas(scopeCanvas, sCtx, w, h);
-    sCtx.clearRect(0, 0, w, h);
-
-    // Grille
-    sCtx.strokeStyle = "#e3e9ed"; sCtx.lineWidth = 1;
-    for (let i = 0; i <= 10; i++) { const x = i * w / 10; sCtx.beginPath(); sCtx.moveTo(x, 0); sCtx.lineTo(x, h); sCtx.stroke(); }
-    for (let i = 0; i <= 10; i++) { const y = i * h / 10; sCtx.beginPath(); sCtx.moveTo(0, y); sCtx.lineTo(w, y); sCtx.stroke(); }
-
-    // Axes centraux
-    sCtx.strokeStyle = "#bcc8d0";
-    sCtx.beginPath(); sCtx.moveTo(0, h/2); sCtx.lineTo(w, h/2); sCtx.stroke();
-    sCtx.beginPath(); sCtx.moveTo(w/2, 0); sCtx.lineTo(w/2, h); sCtx.stroke();
-
-    // Sous-divisions : 5 graduations par division (2 mm) sur les deux axes centraux
-    sCtx.strokeStyle = "#7c8b94"; sCtx.lineWidth = 1; sCtx.beginPath();
-    for (let i = 0; i <= 50; i++) {
-      const len = (i % 5 === 0) ? 6 : 3.5;
-      const x = i * w / 50, y = i * h / 50;
-      sCtx.moveTo(x, h/2 - len); sCtx.lineTo(x, h/2 + len);
-      sCtx.moveTo(w/2 - len, y); sCtx.lineTo(w/2 + len, y);
-    }
-    sCtx.stroke();
+    const layers = scopeLayers(w, h);
+    sCtx.drawImage(layers.bg, 0, 0);
 
     const hSens = parseFloat(document.getElementById('hSensSelect').value);
     const tSpan = 10 * hSens;
@@ -1138,44 +1240,48 @@
     const chSens = ch ? parseFloat(ch.selEl.value) : 1;
     const chV = t => ph[ch.key].amp * Math.sin(2 * Math.PI * N * t + ph[ch.key].ph);
     const yOf = (v, sens, off) => h / 2 - (v / sens + (off || 0)) * (h / 10);
+    updateScopeOsd(show1, ch);
     const tShift = posX * hSens;     // décalage horizontal : un décalage vers la droite montre des instants plus anciens
 
     // u(t)
     if (show1) {
-      sCtx.strokeStyle = "#c27c00"; sCtx.lineWidth = 2; sCtx.beginPath();
+      const pth = new Path2D();
       for (let px = 0; px < w; px++) {
         const t = time + (px / w) * tSpan - tShift;
         const py = yOf(Um * Math.sin(2 * Math.PI * N * t), v1Sens, posY1);
-        if (px === 0) sCtx.moveTo(px, py); else sCtx.lineTo(px, py);
+        if (px === 0) pth.moveTo(px, py); else pth.lineTo(px, py);
       }
-      sCtx.stroke();
+      drawBeam(pth, SCR_U, 2);
     }
 
     // Tension affichée sur CH1 (uR0, uC, uBR, uBC ou uRC)
     if (ch) {
-      sCtx.strokeStyle = ch.color; sCtx.lineWidth = ch.lw; sCtx.beginPath();
+      const pth = new Path2D();
       for (let px = 0; px < w; px++) {
         const py = yOf(chV(time + (px / w) * tSpan - tShift), chSens, posY2);
-        if (px === 0) sCtx.moveTo(px, py); else sCtx.lineTo(px, py);
+        if (px === 0) pth.moveTo(px, py); else pth.lineTo(px, py);
       }
-      sCtx.stroke();
+      drawBeam(pth, SCR_COL[ch.key], ch.lw);
     }
 
     // Repères de niveau 0 V de chaque voie (triangle sur le bord gauche)
     const marker = (y, color, txt) => {
       sCtx.fillStyle = color;
       sCtx.beginPath(); sCtx.moveTo(0, y - 6); sCtx.lineTo(10, y); sCtx.lineTo(0, y + 6); sCtx.closePath(); sCtx.fill();
-      sCtx.fillStyle = "#ffffff"; sCtx.font = "bold 8px sans-serif"; sCtx.fillText(txt, 1, y + 3);
+      sCtx.fillStyle = "#04100c"; sCtx.font = "bold 8px sans-serif"; sCtx.fillText(txt, 1, y + 3);
     };
-    if (show1) marker(yOf(0, v1Sens, posY1), "#c27c00", "2");
-    if (ch) marker(yOf(0, chSens, posY2), ch.color, "1");
+    if (show1) marker(yOf(0, v1Sens, posY1), SCR_U, "2");
+    if (ch) marker(yOf(0, chSens, posY2), SCR_COL[ch.key], "1");
+
+    // Verre de l'écran (vignettage + reflet)
+    sCtx.drawImage(layers.gl, 0, 0);
 
     // 2e curseur : origine des temps t′ définie au clic
     if (originFrac !== null) {
       const ox = originFrac * w;
-      sCtx.strokeStyle = "#1b252b"; sCtx.lineWidth = 1.5;
+      sCtx.strokeStyle = "#e6f4ec"; sCtx.lineWidth = 1.5;
       sCtx.beginPath(); sCtx.moveTo(ox, 0); sCtx.lineTo(ox, h); sCtx.stroke();
-      sCtx.fillStyle = "#1b252b";
+      sCtx.fillStyle = "#e6f4ec";
       sCtx.beginPath(); sCtx.moveTo(ox - 5, 0); sCtx.lineTo(ox + 5, 0); sCtx.lineTo(ox, 8); sCtx.closePath(); sCtx.fill();
       sCtx.font = "11px sans-serif"; sCtx.fillText("t′ = 0", ox + 6, 18);
     }
@@ -1185,7 +1291,7 @@
       const mx = mouseScope.x;
       const my = mouseScope.y;
 
-      sCtx.strokeStyle = "rgba(27, 37, 43, 0.4)"; sCtx.lineWidth = 1; sCtx.setLineDash([4, 4]);
+      sCtx.strokeStyle = "rgba(225, 245, 235, 0.45)"; sCtx.lineWidth = 1; sCtx.setLineDash([4, 4]);
       sCtx.beginPath(); sCtx.moveTo(mx, 0); sCtx.lineTo(mx, h); sCtx.stroke();
       sCtx.beginPath(); sCtx.moveTo(0, my); sCtx.lineTo(w, my); sCtx.stroke();
       sCtx.setLineDash([]);
@@ -1196,19 +1302,19 @@
 
       let html = `<strong>t :</strong> ${(tRel * 1000).toFixed(2)} ms<br/>`;
       if (show1) {
-        sCtx.fillStyle = "#c27c00"; sCtx.beginPath(); sCtx.arc(mx, yOf(eVal, v1Sens, posY1), 4, 0, Math.PI * 2); sCtx.fill();
+        sCtx.fillStyle = SCR_U; sCtx.beginPath(); sCtx.arc(mx, yOf(eVal, v1Sens, posY1), 4, 0, Math.PI * 2); sCtx.fill();
         html += `<span style="color:var(--in-color)">u(t) : ${eVal.toFixed(2)} V</span><br/>`;
       }
       if (ch) {
         const v = chV(tAbs);
-        sCtx.fillStyle = ch.color; sCtx.beginPath(); sCtx.arc(mx, yOf(v, chSens, posY2), 4, 0, Math.PI * 2); sCtx.fill();
+        sCtx.fillStyle = SCR_COL[ch.key]; sCtx.beginPath(); sCtx.arc(mx, yOf(v, chSens, posY2), 4, 0, Math.PI * 2); sCtx.fill();
         html += `<span style="color:${ch.color}">${ch.lab}(t) : ${v.toFixed(2)} V</span><br/>`;
       }
       html += `<span style="color:var(--text-dim)">──────────</span><br/>`;
       if (originFrac !== null) {
         const ox = originFrac * w;
         const dt = Math.abs(tRel - originFrac * tSpan);
-        sCtx.strokeStyle = "#1b252b"; sCtx.lineWidth = 1.5;
+        sCtx.strokeStyle = "#e6f4ec"; sCtx.lineWidth = 1.5;
         const by = h - 12;
         sCtx.beginPath(); sCtx.moveTo(ox, by); sCtx.lineTo(mx, by);
         sCtx.moveTo(ox, by - 5); sCtx.lineTo(ox, by + 5); sCtx.moveTo(mx, by - 5); sCtx.lineTo(mx, by + 5); sCtx.stroke();
@@ -1502,6 +1608,24 @@
   allInputs.forEach(elem => {
     elem.addEventListener('input', updateParams);
     elem.addEventListener('change', updateParams);
+  });
+
+  // Champs de saisie (avec petites flèches haut/bas) liés aux curseurs
+  [[fVal, fSlider, 0], [uVal, uSlider, 1], [lVal, lSlider, 2], [cVal, cSlider, 1], [r0Val, r0Slider, 0], [rVal, rSlider, 0]]
+  .forEach(([field, slider, dec]) => {
+    const apply = clampIt => {
+      let v = parseFloat(field.value);
+      if (!isFinite(v)) return;
+      const lo = parseFloat(slider.min), hi = parseFloat(slider.max);
+      if (!clampIt && (v < lo || v > hi)) return;   // valeur partielle en cours de frappe : on attend
+      slider.value = Math.min(hi, Math.max(lo, v));
+      updateParams();
+    };
+    field.addEventListener('input', () => apply(false));          // frappe ou clic sur les flèches
+    const commit = () => { apply(true); field.value = parseFloat(slider.value).toFixed(dec); };
+    field.addEventListener('change', commit);
+    field.addEventListener('keydown', e => { if (e.key === 'Enter') { commit(); field.select(); } });
+    field.addEventListener('focus', () => field.select());
   });
 
   // Curseur de fréquence près de l'oscilloscope : recopie du curseur principal
